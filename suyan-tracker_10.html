@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Money Map</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#080F1A;
+  --bg2:#0D1826;
+  --bg3:#122030;
+  --border:#1E2E40;
+  --text:#FFFFFF;
+  --muted:rgba(255,255,255,0.45);
+  --green:#3DBF8A;
+  --red:#E86060;
+  --amber:#F5A623;
+  --accent:#4D9FE8;
+}
+body{background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;min-height:100vh;}
+
+/* HEADER */
+.hdr{
+  background:
+    linear-gradient(180deg,rgba(8,15,26,0.78) 0%,rgba(8,15,26,0.88) 100%),
+    url('https://images.unsplash.com/photo-1505118380757-91f5f5632de0?w=1600&q=80&fit=crop') center/cover no-repeat;
+  padding:36px 32px 32px;
+  border-bottom:1px solid var(--border);
+}
+.hdr-label{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;}
+.hdr-title{font-size:28px;font-weight:700;margin-bottom:4px;}
+.hdr-sub{font-size:12px;color:var(--muted);}
+.saved{display:none;font-size:11px;font-weight:700;color:var(--green);margin-top:6px;letter-spacing:1px;}
+.saved.show{display:block;}
+
+.snap-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-top:24px;}
+.snap-card{background:var(--bg2);padding:16px 18px;}
+.snap-lbl{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+.snap-num{font-size:22px;font-weight:700;margin-bottom:2px;}
+.snap-sub{font-size:10px;color:var(--muted);}
+
+/* TABS */
+.tabs{display:flex;background:var(--bg2);border-bottom:1px solid var(--border);padding:0 24px;overflow-x:auto;}
+.tab{padding:14px 18px;font-size:11px;letter-spacing:1px;text-transform:uppercase;font-weight:700;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;transition:color .15s,border-color .15s;}
+.tab:hover{color:#fff;}
+.tab.active{color:#fff;border-bottom-color:#fff;}
+
+/* MAIN */
+.main{padding:32px;max-width:740px;margin:0 auto;}
+.panel{display:none;}
+.panel.active{display:block;animation:up .18s ease;}
+@keyframes up{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+
+.ptitle{font-size:22px;font-weight:700;margin-bottom:4px;}
+.psub{font-size:13px;color:var(--muted);margin-bottom:28px;}
+.stitle{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border);padding-bottom:8px;margin-bottom:16px;margin-top:28px;}
+.stitle:first-of-type{margin-top:0;}
+
+/* INPUTS */
+.lbl{font-size:12px;color:rgba(255,255,255,0.7);margin-bottom:5px;font-weight:600;}
+.inp{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:7px;padding:11px 14px;font-size:14px;color:#fff;font-family:Arial,sans-serif;transition:border-color .15s;outline:none;}
+.inp:focus{border-color:rgba(255,255,255,0.35);}
+.inp::placeholder{color:var(--muted);}
+select.inp{cursor:pointer;}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px;}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;}
+.frow{display:flex;align-items:center;background:var(--bg3);border:1px solid var(--border);border-radius:7px;padding:11px 14px;transition:border-color .15s;}
+.frow:focus-within{border-color:rgba(255,255,255,0.35);}
+.fpfx{color:var(--muted);font-size:13px;margin-right:6px;}
+.fin{background:transparent;border:none;outline:none;font-family:Arial,sans-serif;font-size:14px;color:#fff;width:100%;}
+.fin::placeholder{color:var(--muted);}
+
+/* CARDS */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:12px;}
+.card-del{float:right;background:none;border:none;color:var(--muted);font-size:13px;cursor:pointer;font-family:Arial,sans-serif;padding:2px 6px;border-radius:4px;transition:color .15s;}
+.card-del:hover{color:var(--red);}
+
+/* ALERTS */
+.alert{border-radius:8px;padding:14px 18px;margin-bottom:14px;font-size:13px;line-height:1.6;border:1px solid;}
+.alert b{display:block;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:4px;}
+.a-red{background:rgba(232,96,96,0.08);border-color:rgba(232,96,96,0.25);color:rgba(255,200,200,0.9);}
+.a-red b{color:var(--red);}
+.a-green{background:rgba(61,191,138,0.08);border-color:rgba(61,191,138,0.25);color:rgba(180,240,215,0.9);}
+.a-green b{color:var(--green);}
+.a-amber{background:rgba(245,166,35,0.08);border-color:rgba(245,166,35,0.25);color:rgba(255,230,170,0.9);}
+.a-amber b{color:var(--amber);}
+.a-dim{background:rgba(255,255,255,0.04);border-color:var(--border);color:rgba(255,255,255,0.7);}
+.a-dim b{color:rgba(255,255,255,0.6);}
+
+/* PROGRESS */
+.pbar-row{display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,0.6);margin-bottom:6px;}
+.pbar{height:6px;background:var(--bg3);border-radius:3px;overflow:hidden;}
+.pbar-fill{height:100%;border-radius:3px;background:#fff;transition:width .5s ease;}
+.pbar-fill.c-green{background:var(--green);}
+.pbar-fill.c-red{background:var(--red);}
+.pbar-fill.c-amber{background:var(--amber);}
+
+/* STAT ROW */
+.stats{display:flex;gap:10px;margin:14px 0;flex-wrap:wrap;}
+.stat{flex:1;min-width:80px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px 14px;text-align:center;}
+.stat-lbl{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:5px;}
+.stat-val{font-size:18px;font-weight:700;}
+
+/* CHECKLIST */
+.ci{display:flex;align-items:flex-start;gap:12px;padding:13px 16px;border:1px solid var(--border);border-radius:8px;cursor:pointer;margin-bottom:6px;background:var(--bg2);transition:border-color .15s;}
+.ci:hover{border-color:rgba(255,255,255,0.2);}
+.ci.done{background:rgba(61,191,138,0.07);border-color:rgba(61,191,138,0.3);}
+.ci-box{width:20px;height:20px;border:1.5px solid rgba(255,255,255,0.25);border-radius:4px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:transparent;margin-top:2px;transition:all .15s;}
+.ci.done .ci-box{background:var(--green);border-color:var(--green);color:#000;}
+.ci-lbl{font-size:14px;line-height:1.4;}
+.ci.done .ci-lbl{text-decoration:line-through;color:var(--muted);}
+.ci-sub{font-size:11px;color:var(--muted);margin-top:2px;}
+
+/* COUNTDOWN BTNS */
+.cbtn-row{display:flex;gap:8px;margin-bottom:10px;}
+.cbtn{flex:1;padding:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);font-size:13px;font-weight:700;text-align:center;cursor:pointer;color:var(--muted);transition:all .15s;font-family:Arial,sans-serif;}
+.cbtn:hover{border-color:rgba(255,255,255,0.3);color:#fff;}
+.cbtn.on{background:rgba(245,166,35,0.1);border-color:rgba(245,166,35,0.4);color:var(--amber);}
+.cbtn.done{background:rgba(61,191,138,0.1);border-color:rgba(61,191,138,0.35);color:var(--green);}
+.cbtn.past{background:rgba(61,191,138,0.06);border-color:rgba(61,191,138,0.2);color:rgba(61,191,138,0.6);}
+
+/* GOALS / DEBTS add btn */
+.add-btn{width:100%;padding:14px;border:1px dashed var(--border);border-radius:10px;background:transparent;color:var(--muted);font-size:13px;font-weight:700;cursor:pointer;font-family:Arial,sans-serif;transition:all .15s;margin-top:4px;}
+.add-btn:hover{border-color:rgba(255,255,255,0.3);color:#fff;}
+
+/* GOAL / DEBT card name input */
+.card-name{background:transparent;border:none;outline:none;font-family:Arial,sans-serif;font-size:17px;font-weight:700;color:#fff;width:calc(100% - 70px);}
+.card-name::placeholder{color:var(--muted);}
+.card-note{background:transparent;border:none;outline:none;font-family:Arial,sans-serif;font-size:12px;color:var(--muted);width:100%;margin-bottom:14px;}
+.card-note::placeholder{color:rgba(255,255,255,0.2);}
+
+/* MILESTONE */
+.ms-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0;}
+.ms{background:var(--bg3);border:1px solid var(--border);border-radius:7px;padding:10px;text-align:center;}
+.ms-p{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+.ms-inp{background:transparent;border:none;outline:none;font-family:Arial,sans-serif;font-size:15px;font-weight:700;color:#fff;width:100%;text-align:center;}
+.ms-status{font-size:10px;font-weight:700;margin-top:4px;}
+
+/* INCOME TAGS */
+.tag-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
+.tag{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:20px;font-size:12px;font-weight:700;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.07);color:#fff;cursor:default;}
+.tag-x{cursor:pointer;opacity:.5;font-size:10px;} .tag-x:hover{opacity:1;}
+.tag-add-row{display:flex;gap:8px;}
+.tag-inp{flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:7px;padding:9px 12px;font-size:13px;color:#fff;font-family:Arial,sans-serif;outline:none;}
+.tag-inp:focus{border-color:rgba(255,255,255,0.3);}
+.tag-inp::placeholder{color:var(--muted);}
+.tag-add{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:7px;padding:9px 16px;font-size:13px;font-weight:700;cursor:pointer;font-family:Arial,sans-serif;transition:all .15s;white-space:nowrap;}
+.tag-add:hover{background:rgba(255,255,255,0.14);}
+
+/* SUBMIT */
+.submit{width:100%;background:#fff;color:#080F1A;font-family:Arial,sans-serif;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;padding:15px;border:none;border-radius:8px;cursor:pointer;font-weight:700;margin-top:12px;transition:opacity .15s;}
+.submit:hover{opacity:.88;}
+
+/* CALENDAR — clean minimal */
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.cal-nav-btn{background:var(--bg3);border:1px solid var(--border);color:#fff;font-size:16px;width:36px;height:36px;border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:Arial,sans-serif;transition:border-color .15s;}
+.cal-nav-btn:hover{border-color:rgba(255,255,255,0.3);}
+.cal-month{font-size:16px;font-weight:700;}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:0;border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+.cal-dow{text-align:center;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);padding:10px 4px;background:var(--bg2);border-bottom:1px solid var(--border);}
+.cal-day{min-height:70px;padding:6px 8px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);background:var(--bg2);}
+.cal-day:nth-child(7n){border-right:none;}
+.cal-day.last-row,.cal-grid .cal-day:nth-last-child(-n+7){border-bottom:none;}
+.cal-day.other{background:var(--bg);opacity:.4;}
+.cal-day.today{background:var(--bg3);}
+.cal-day-n{font-size:12px;font-weight:700;color:rgba(255,255,255,0.5);margin-bottom:4px;}
+.cal-day.today .cal-day-n{color:#fff;}
+.cal-evt{font-size:10px;font-weight:700;padding:2px 5px;border-radius:3px;margin-bottom:2px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .15s;}
+.cal-evt:hover{opacity:.75;}
+.cal-evt.paid{opacity:.35;text-decoration:line-through;}
+.cal-mo-summary{display:flex;gap:1px;background:var(--border);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:20px;}
+.cal-mo-cell{flex:1;background:var(--bg2);padding:14px 18px;text-align:center;}
+.cal-mo-lbl{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:5px;}
+.cal-mo-val{font-size:20px;font-weight:700;}
+
+/* HISTORY */
+.log{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:10px;}
+.log-date{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;}
+.pills{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;}
+.pill{font-size:10px;font-weight:700;padding:3px 9px;border-radius:4px;border:1px solid;}
+.pg{background:rgba(61,191,138,0.1);border-color:rgba(61,191,138,0.3);color:var(--green);}
+.pr{background:rgba(232,96,96,0.1);border-color:rgba(232,96,96,0.3);color:var(--red);}
+.pa{background:rgba(245,166,35,0.1);border-color:rgba(245,166,35,0.3);color:var(--amber);}
+.pw{background:rgba(255,255,255,0.07);border-color:rgba(255,255,255,0.15);color:#fff;}
+.log-note{font-size:12px;color:rgba(255,255,255,0.7);margin-top:4px;line-height:1.5;}
+
+/* QUOTE */
+.qcard{border-left:2px solid rgba(255,255,255,0.2);padding:12px 18px;margin-bottom:24px;}
+.qcard q{font-style:italic;font-size:14px;line-height:1.65;color:rgba(255,255,255,0.75);display:block;margin-bottom:6px;}
+.qcard cite{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);}
+
+/* NW */
+.nw-row{display:flex;gap:1px;background:var(--border);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:16px;}
+.nw-cell{flex:1;background:var(--bg2);padding:16px;text-align:center;}
+.nw-lbl{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:5px;}
+.nw-val{font-size:22px;font-weight:700;}
+
+/* FICO */
+.fico-bar{height:8px;background:linear-gradient(90deg,var(--red),var(--amber),var(--green));border-radius:4px;position:relative;margin:10px 0 5px;}
+.fico-pin{position:absolute;top:-4px;width:3px;height:16px;background:#fff;border-radius:2px;}
+.fico-labels{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);}
+
+/* PMT LIST */
+.pmt-item{display:flex;align-items:center;gap:10px;padding:12px 16px;border:1px solid var(--border);border-radius:8px;background:var(--bg2);margin-bottom:6px;}
+.pmt-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.pmt-n{font-size:14px;font-weight:700;flex:1;}
+.pmt-amt{font-size:13px;color:rgba(255,255,255,0.7);}
+.pmt-day{font-size:11px;color:var(--muted);white-space:nowrap;}
+.pmt-paid-btn{background:none;border:1px solid var(--border);color:var(--muted);border-radius:5px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;font-family:Arial,sans-serif;transition:all .15s;white-space:nowrap;}
+.pmt-paid-btn.paid{background:rgba(61,191,138,0.12);border-color:rgba(61,191,138,0.3);color:var(--green);}
+.pmt-paid-btn:hover{border-color:rgba(255,255,255,0.3);color:#fff;}
+.pmt-x{background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;padding:2px 6px;font-family:Arial,sans-serif;transition:color .15s;}
+.pmt-x:hover{color:var(--red);}
+
+input[type=date]{background:var(--bg3);border:1px solid var(--border);border-radius:7px;padding:10px 14px;font-size:14px;color:#fff;font-family:Arial,sans-serif;outline:none;}
+input[type=date]:focus{border-color:rgba(255,255,255,0.35);}
+
+@media(max-width:560px){
+  .snap-grid{grid-template-columns:1fr 1fr;}
+  .g2,.g3,.g4,.nw-row,.ms-grid{grid-template-columns:1fr 1fr;}
+  .main{padding:18px;} .hdr{padding:24px 18px;}
+  .cal-day{min-height:52px;padding:4px 5px;}
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const {useState}=React;
+const h=React.createElement;
+const K={bal:'mm-bal',ci:'mm-ci',log:'mm-log',goals:'mm-goals',debts:'mm-debts',pmts:'mm-pmts',tags:'mm-tags'};
+const ls=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch{return d;}};
+const ss=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch{}};
+const $f=n=>'$'+Math.abs(parseFloat(n)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const $s=n=>'$'+Math.abs(parseFloat(n)||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0});
+
+const DEF_BAL={chaseChk:317,chaseSav:418,discSav:1243,fidOrtho:798,fidTesla:3294,updated:''};
+const DEF_DEBTS=[
+  {id:'d1',name:'Discover Card (2836)',balance:2068.54,origBal:2068.54,apr:23.74,payment:150,note:'Target: paid off before 1L'},
+  {id:'d2',name:'7Sage Counselor',balance:2999.48,origBal:2999.48,apr:0,payment:749.87,note:'3-4 payments left — ends ~May/Jun 2026'},
+  {id:'d3',name:'Orthodontist',balance:798,origBal:798,apr:0,payment:316,note:'Self-funded via honoraria'},
+];
+const DEF_PMTS=[
+  {id:'p1',name:'Discover Card',amount:150,day:15,paidMonths:[]},
+  {id:'p2',name:'7Sage',amount:749.87,day:29,paidMonths:[]},
+  {id:'p3',name:'Orthodontist',amount:316,day:1,paidMonths:[]},
+  {id:'p4',name:'AT&T',amount:56.50,day:10,paidMonths:[]},
+  {id:'p5',name:'Tesla Insurance',amount:433.60,day:3,paidMonths:[]},
+];
+const DEF_GOALS=[
+  {id:'g1',name:'$10K Emergency & LSAT Fund',target:10000,saved:0,note:'Main 2026 goal',ms1:833,ms3:2500,ms6:5000,ms12:10000},
+  {id:'g2',name:'Law School Living Fund',target:37000,saved:0,note:'1L living costs — $37K UCLA',ms1:500,ms3:1500,ms6:3000,ms12:6000},
+];
+const DEF_TAGS=[
+  {id:'t1',label:'CTC Tutoring'},
+  {id:'t2',label:"Su's Bowl"},
+  {id:'t3',label:'A.S. Honoraria'},
+  {id:'t4',label:"Dad's Wire"},
+  {id:'t5',label:"Mom's Wire"},
+];
+const CHECKINS=[
+  {id:'buf',lbl:'Checking stayed above $200',sub:'$34 overdraft fee costs more than a month of interest'},
+  {id:'disc',lbl:'No new Discover charges I cannot pay off',sub:'23.74% APR'},
+  {id:'food',lbl:'Restaurants on track ($15/week)',sub:'Target $60/mo — October was $180'},
+  {id:'tesla',lbl:'Tesla stock untouched',sub:'$3,294 now → ~$25K at 46 at 7%'},
+  {id:'wind',lbl:'Extra income went to Discover first',sub:'Depop, extra shifts, any cash'},
+  {id:'nocc',lbl:'No new credit or BNPL opened',sub:'No Afterpay, Klarna, Affirm'},
+  {id:'sage',lbl:'7Sage payment cash is ready',sub:'$749.87 in checking before auto-debit'},
+];
+
+function PBar({val,max,cls=''}){
+  const pct=Math.min(100,Math.max(0,((parseFloat(val)||0)/(parseFloat(max)||1))*100));
+  return h('div',{className:'pbar'},h('div',{className:'pbar-fill '+cls,style:{width:pct+'%'}}));
+}
+function Inp({label,val,onChange,pfx,type='number',placeholder=''}){
+  return h('div',null,
+    label&&h('div',{className:'lbl'},label),
+    pfx
+      ?h('div',{className:'frow'},h('span',{className:'fpfx'},pfx),h('input',{className:'fin',type,value:val,placeholder,onChange:e=>onChange(e.target.value)}))
+      :h('input',{className:'inp',type,value:val,placeholder,onChange:e=>onChange(e.target.value)}));
+}
+
+function GoalCard({g,onUpd,onDel}){
+  const pct=Math.min(100,((g.saved||0)/(g.target||1))*100);
+  const mosSince=(new Date().getMonth())+(new Date().getDate()/30);
+  const spm=mosSince>0?(g.saved||0)/mosSince:0;
+  const mss=[{p:'1 mo',k:'ms1',m:1},{p:'3 mo',k:'ms3',m:3},{p:'6 mo',k:'ms6',m:6},{p:'1 yr',k:'ms12',m:12}];
+  return h('div',{className:'card'},
+    h('button',{className:'card-del',onClick:()=>onDel(g.id)},'✕'),
+    h('input',{className:'card-name',value:g.name,placeholder:'Goal name...',onChange:e=>onUpd(g.id,'name',e.target.value)}),
+    h('br',null),
+    h('input',{className:'card-note',value:g.note||'',placeholder:'Note...',onChange:e=>onUpd(g.id,'note',e.target.value)}),
+    h('div',{className:'g2'},
+      h(Inp,{label:'Target ($)',pfx:'$',val:g.target,onChange:v=>onUpd(g.id,'target',parseFloat(v)||0)}),
+      h(Inp,{label:'Saved ($)',pfx:'$',val:g.saved,onChange:v=>onUpd(g.id,'saved',parseFloat(v)||0)})),
+    h('div',{className:'pbar-row'},h('span',null,'Progress'),h('span',null,$s(g.saved)+' / '+$s(g.target)+' ('+pct.toFixed(0)+'%)')),
+    h(PBar,{val:g.saved,max:g.target,cls:'c-green'}),
+    h('div',{className:'ms-grid'},
+      mss.map(ms=>{
+        const amt=g[ms.k]||0;const proj=spm*ms.m;const ok=proj>=amt;
+        return h('div',{className:'ms',key:ms.k},
+          h('div',{className:'ms-p'},ms.p),
+          h('input',{className:'ms-inp',type:'number',value:amt,onChange:e=>onUpd(g.id,ms.k,parseFloat(e.target.value)||0)}),
+          amt>0&&h('div',{className:'ms-status',style:{color:ok?'var(--green)':'var(--red)'}},ok?'✓':'↑'));
+      })),
+    pct>=100&&h('div',{className:'alert a-green',style:{marginBottom:0}},h('b',null,'Goal reached!'),'Time to raise the target.'));
+}
+
+function DebtCard({d,onUpd,onDel}){
+  const orig=d.origBal||d.balance||1;
+  const pct=Math.min(100,((orig-(d.balance||0))/orig)*100);
+  const mr=(parseFloat(d.apr)||0)/100/12;
+  const interest=(d.balance||0)*mr;
+  const toPrincipal=Math.max(0,(d.payment||0)-interest);
+  let bd=d.balance||0,mo=0;
+  if(d.payment>0){while(bd>0.01&&mo<360){bd=bd+bd*mr-(d.payment);mo++;if(bd<0)bd=0;}}
+  return h('div',{className:'card'},
+    h('button',{className:'card-del',onClick:()=>onDel(d.id)},'✕'),
+    h('input',{className:'card-name',value:d.name,placeholder:'Debt name...',onChange:e=>onUpd(d.id,'name',e.target.value)}),
+    h('br',null),
+    h('input',{className:'card-note',value:d.note||'',placeholder:'Note...',onChange:e=>onUpd(d.id,'note',e.target.value)}),
+    h('div',{className:'g2'},
+      h(Inp,{label:'Balance ($)',pfx:'$',val:d.balance,onChange:v=>onUpd(d.id,'balance',parseFloat(v)||0)}),
+      h(Inp,{label:'Original ($)',pfx:'$',val:d.origBal,onChange:v=>onUpd(d.id,'origBal',parseFloat(v)||0)}),
+      h(Inp,{label:'APR (%)',pfx:'%',val:d.apr,onChange:v=>onUpd(d.id,'apr',parseFloat(v)||0)}),
+      h(Inp,{label:'Monthly Payment ($)',pfx:'$',val:d.payment,onChange:v=>onUpd(d.id,'payment',parseFloat(v)||0)})),
+    h('div',{className:'pbar-row'},h('span',null,'Paid off'),h('span',null,pct.toFixed(0)+'%')),
+    h(PBar,{val:orig-(d.balance||0),max:orig,cls:'c-green'}),
+    d.apr>0&&h('div',{className:'stats'},
+      h('div',{className:'stat'},h('div',{className:'stat-lbl'},'Monthly Interest'),h('div',{className:'stat-val',style:{color:'var(--red)'}},$f(interest))),
+      h('div',{className:'stat'},h('div',{className:'stat-lbl'},'To Principal'),h('div',{className:'stat-val',style:{color:'var(--green)'}},$f(toPrincipal))),
+      h('div',{className:'stat'},h('div',{className:'stat-lbl'},'Payoff ETA'),h('div',{className:'stat-val'},mo>0&&mo<360?'~'+mo+' mo':'—'))));
+}
+
+function TagSection({tags,onSave}){
+  const [v,setV]=useState('');
+  const add=()=>{if(!v.trim())return;onSave([...tags,{id:'t'+Date.now(),label:v.trim()}]);setV('');};
+  return h('div',{style:{marginBottom:'20px'}},
+    h('div',{className:'stitle',style:{marginTop:0}},'Income Sources'),
+    h('div',{className:'tag-row'},tags.map(t=>h('span',{key:t.id,className:'tag'},t.label,h('span',{className:'tag-x',onClick:()=>onSave(tags.filter(x=>x.id!==t.id))},'✕')))),
+    h('div',{className:'tag-add-row'},
+      h('input',{className:'tag-inp',placeholder:'Add income source...',value:v,onChange:e=>setV(e.target.value),onKeyDown:e=>e.key==='Enter'&&add()}),
+      h('button',{className:'tag-add',onClick:add},'+ Add')));
+}
+
+function App(){
+  const [tab,setTab]=useState('balances');
+  const [bal,setBal]=useState(()=>ls(K.bal,DEF_BAL));
+  const [ci,setCi]=useState(()=>ls(K.ci,{}));
+  const [log,setLog]=useState(()=>ls(K.log,[]));
+  const [goals,setGoals]=useState(()=>ls(K.goals,DEF_GOALS));
+  const [debts,setDebts]=useState(()=>ls(K.debts,DEF_DEBTS));
+  const [pmts,setPmts]=useState(()=>ls(K.pmts,DEF_PMTS));
+  const [tags,setTags]=useState(()=>ls(K.tags,DEF_TAGS));
+  const [saved,setSaved]=useState(false);
+  const [wd,setWd]=useState(new Date().toISOString().split('T')[0]);
+  const [wn,setWn]=useState({inc:'',incTag:'',spent:'',best:'',improve:'',sageLeft:''});
+  const now=new Date();
+  const [calY,setCalY]=useState(now.getFullYear());
+  const [calM,setCalM]=useState(now.getMonth());
+  const [newP,setNewP]=useState({name:'',amount:'',day:''});
+  const [showAddP,setShowAddP]=useState(false);
+
+  const flash=()=>{setSaved(true);setTimeout(()=>setSaved(false),2000);};
+  const saveBal=nb=>{setBal(nb);ss(K.bal,nb);flash();};
+  const upd=(k,v)=>saveBal({...bal,[k]:parseFloat(v)||0,updated:new Date().toLocaleDateString()});
+
+  const saveDebts=nd=>{setDebts(nd);ss(K.debts,nd);flash();};
+  const updDebt=(id,f,v)=>saveDebts(debts.map(d=>d.id===id?{...d,[f]:v}:d));
+  const delDebt=id=>saveDebts(debts.filter(d=>d.id!==id));
+  const addDebt=()=>saveDebts([...debts,{id:'d'+Date.now(),name:'New Debt',balance:0,origBal:0,apr:0,payment:0,note:''}]);
+
+  const saveGoals=ng=>{setGoals(ng);ss(K.goals,ng);flash();};
+  const updGoal=(id,f,v)=>saveGoals(goals.map(g=>g.id===id?{...g,[f]:v}:g));
+  const delGoal=id=>saveGoals(goals.filter(g=>g.id!==id));
+  const addGoal=()=>saveGoals([...goals,{id:'g'+Date.now(),name:'New Goal',target:5000,saved:0,note:'',ms1:416,ms3:1250,ms6:2500,ms12:5000}]);
+
+  const saveTags=nt=>{setTags(nt);ss(K.tags,nt);flash();};
+
+  const toggleCi=id=>{const nc={...ci,[id]:!ci[id]};setCi(nc);ss(K.ci,nc);};
+  const submitLog=()=>{
+    const entry={date:wd,...wn,ci:{...ci}};
+    const nl=[entry,...log].slice(0,52);
+    setLog(nl);ss(K.log,nl);
+    setCi({});ss(K.ci,{});
+    setWn({inc:'',incTag:'',spent:'',best:'',improve:'',sageLeft:''});
+    flash();
+  };
+
+  const savePmts=np=>{setPmts(np);ss(K.pmts,np);flash();};
+  const togglePaid=(id,ym)=>savePmts(pmts.map(p=>{
+    if(p.id!==id)return p;
+    const has=p.paidMonths.includes(ym);
+    return {...p,paidMonths:has?p.paidMonths.filter(m=>m!==ym):[...p.paidMonths,ym]};
+  }));
+  const delPmt=id=>savePmts(pmts.filter(p=>p.id!==id));
+  const addPmt=()=>{
+    if(!newP.name||!newP.amount||!newP.day)return;
+    savePmts([...pmts,{id:'p'+Date.now(),name:newP.name,amount:parseFloat(newP.amount)||0,day:parseInt(newP.day)||1,paidMonths:[]}]);
+    setNewP({name:'',amount:'',day:''});setShowAddP(false);
+  };
+  const ymStr=(y,m)=>y+'-'+(m+1).toString().padStart(2,'0');
+  const curYM=ymStr(calY,calM);
+
+  /* calcs */
+  const free=(bal.chaseChk||0)+(bal.chaseSav||0);
+  const total=free+(bal.discSav||0)+(bal.fidOrtho||0)+(bal.fidTesla||0);
+  const totalDebt=debts.reduce((s,d)=>s+(d.balance||0),0);
+  const nw=total-totalDebt;
+  const d1=debts.find(d=>d.id==='d1');
+  const discBal=d1?d1.balance:0;
+  const discPct=d1?Math.min(100,((d1.origBal-discBal)/d1.origBal)*100):0;
+  const ciScore=CHECKINS.filter(x=>ci[x.id]).length;
+
+  // Calendar
+  const calMonthPmts=pmts;
+  const totalDue=calMonthPmts.reduce((s,p)=>s+(p.amount||0),0);
+  const totalPaid=calMonthPmts.filter(p=>p.paidMonths.includes(curYM)).reduce((s,p)=>s+(p.amount||0),0);
+
+  const TABS=[{id:'balances',lbl:'Balances'},{id:'debt',lbl:'Debt'},{id:'goals',lbl:'Goals'},{id:'calendar',lbl:'Calendar'},{id:'checkin',lbl:'Check-In'},{id:'history',lbl:'History'}];
+
+  return h('div',null,
+    /* HEADER */
+    h('div',{className:'hdr'},
+      h('div',{className:'hdr-top',style:{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:'24px'}},
+        h('div',null,
+          h('div',{className:'hdr-label'},'Financial Tracker'),
+          h('div',{className:'hdr-title'},'Money Map'),
+          h('div',{className:'hdr-sub'},'Saves to this browser automatically')),
+        h('div',{className:'saved'+(saved?' show':'')},'✓ Saved')),
+      h('div',{className:'snap-grid'},
+        h('div',{className:'snap-card'},h('div',{className:'snap-lbl'},'Free Cash'),h('div',{className:'snap-num',style:{color:free>=200?'var(--green)':'var(--red)'}},$s(free)),h('div',{className:'snap-sub'},free>=200?'buffer ok':'below $200')),
+        h('div',{className:'snap-card'},h('div',{className:'snap-lbl'},'Total Debt'),h('div',{className:'snap-num',style:{color:'var(--red)'}},$s(totalDebt)),h('div',{className:'snap-sub'},debts.length+' obligations')),
+        h('div',{className:'snap-card'},h('div',{className:'snap-lbl'},'Discover'),h('div',{className:'snap-num',style:{color:'var(--amber)'}},$s(discBal)),h('div',{className:'snap-sub'},discPct.toFixed(0)+'% paid')),
+        h('div',{className:'snap-card'},h('div',{className:'snap-lbl'},'Net Worth'),h('div',{className:'snap-num',style:{color:nw>=0?'#fff':'var(--red)'}},$s(nw)),h('div',{className:'snap-sub'},'assets − debt')))),
+
+    /* TABS */
+    h('div',{className:'tabs'},TABS.map(t=>h('div',{key:t.id,className:'tab'+(tab===t.id?' active':''),onClick:()=>setTab(t.id)},t.lbl))),
+
+    h('div',{className:'main'},
+
+      /* BALANCES */
+      tab==='balances'&&h('div',{className:'panel active'},
+        h('div',{className:'ptitle'},'Balances'),
+        h('div',{className:'psub'},'Update whenever you open your bank app.'),
+        free<200&&h('div',{className:'alert a-red'},h('b',null,'Overdraft Risk'),'Checking below $200. Do not pay Discover until this is fixed. A $34 fee costs more than the interest saved.'),
+        h('div',{className:'stitle'},'Liquid'),
+        h('div',{className:'g2'},
+          h(Inp,{label:'Chase Checking',pfx:'$',val:bal.chaseChk,onChange:v=>upd('chaseChk',v)}),
+          h(Inp,{label:'Chase Savings',pfx:'$',val:bal.chaseSav,onChange:v=>upd('chaseSav',v)}),
+          h(Inp,{label:'Discover Savings (rent)',pfx:'$',val:bal.discSav,onChange:v=>upd('discSav',v)}),
+          h(Inp,{label:'Fidelity Ortho',pfx:'$',val:bal.fidOrtho,onChange:v=>upd('fidOrtho',v)})),
+        h('div',{className:'stitle'},'Investment — Do Not Touch'),
+        h('div',{className:'g2'},h(Inp,{label:'Fidelity Tesla Stock',pfx:'$',val:bal.fidTesla,onChange:v=>upd('fidTesla',v)})),
+        h('div',{className:'alert a-dim'},h('b',null,'Tesla Rule'),'$3,294 at 22 → ~$25,000 by 46 at 7% avg. This is not an emergency fund.'),
+        h('div',{className:'stitle'},'Net Worth'),
+        h('div',{className:'nw-row'},
+          h('div',{className:'nw-cell'},h('div',{className:'nw-lbl'},'Assets'),h('div',{className:'nw-val'},$s(total))),
+          h('div',{className:'nw-cell'},h('div',{className:'nw-lbl'},'Debt'),h('div',{className:'nw-val',style:{color:'var(--red)'}},'-'+$s(totalDebt))),
+          h('div',{className:'nw-cell'},h('div',{className:'nw-lbl'},'Net Worth'),h('div',{className:'nw-val',style:{color:nw>=0?'var(--green)':'var(--red)'}},$s(nw)))),
+        bal.updated&&h('div',{style:{fontSize:'11px',color:'var(--muted)',marginTop:'8px'}},'Last updated '+bal.updated)),
+
+      /* DEBT */
+      tab==='debt'&&h('div',{className:'panel active'},
+        h('div',{className:'ptitle'},'Debt'),
+        h('div',{className:'psub'},'Update balances after every payment.'),
+        debts.map(d=>h(DebtCard,{key:d.id,d,onUpd:updDebt,onDel:delDebt})),
+        h('button',{className:'add-btn',onClick:addDebt},'+ Add debt'),
+        h('div',{className:'stitle'},'Total'),
+        h('div',{className:'card'},
+          debts.map((d,i)=>h('div',{key:d.id,style:{display:'flex',justifyContent:'space-between',padding:'10px 0',borderBottom:i<debts.length-1?'1px solid var(--border)':'none',fontSize:'14px'}},
+            h('span',{style:{color:'rgba(255,255,255,0.7)'}},d.name),
+            h('span',{style:{fontWeight:700}},$f(d.balance||0)))),
+          h('div',{style:{display:'flex',justifyContent:'space-between',padding:'12px 0 0',fontSize:'16px',fontWeight:700}},
+            h('span',null,'Total'),h('span',{style:{color:'var(--red)'}},$f(totalDebt))))),
+
+      /* GOALS */
+      tab==='goals'&&h('div',{className:'panel active'},
+        h('div',{className:'ptitle'},'Goals'),
+        h('div',{className:'psub'},'Set milestone targets for 1, 3, 6, and 12 months.'),
+        goals.map(g=>h(GoalCard,{key:g.id,g,onUpd:updGoal,onDel:delGoal})),
+        h('button',{className:'add-btn',onClick:addGoal},'+ Add goal'),
+        h('div',{className:'stitle',style:{marginTop:'28px'}},'FICO Score'),
+        h('div',{className:'card'},
+          h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'12px'}},
+            h('div',null,h('div',{style:{fontSize:'40px',fontWeight:700}},'734'),h('div',{style:{fontSize:'11px',color:'var(--muted)'}},'Good · Oct 2025')),
+            h('div',{style:{textAlign:'right',fontSize:'12px'}},
+              h('div',{style:{color:'var(--green)',fontWeight:700,marginBottom:'3px'}},'Target 780+'),
+              h('div',{style:{color:'rgba(255,255,255,0.7)'}},'Pay Discover below $230'),
+              h('div',{style:{color:'var(--muted)',fontSize:'11px'}},'= 10% utilization'))),
+          h('div',{className:'fico-bar'},h('div',{className:'fico-pin',style:{left:'calc('+((734-300)/(850-300)*100)+'% - 1.5px)'}})),
+          h('div',{className:'fico-labels'},h('span',null,'300'),h('span',{style:{color:'#fff'}},'734'),h('span',null,'850')))),
+
+      /* CALENDAR */
+      tab==='calendar'&&h('div',{className:'panel active'},
+        h('div',{className:'ptitle'},'Calendar'),
+        h('div',{className:'psub'},'Click any payment to mark it paid this month.'),
+        h('div',{className:'cal-mo-summary'},
+          h('div',{className:'cal-mo-cell'},h('div',{className:'cal-mo-lbl'},'Due'),h('div',{className:'cal-mo-val',style:{color:'var(--red)'}},$f(totalDue))),
+          h('div',{className:'cal-mo-cell'},h('div',{className:'cal-mo-lbl'},'Paid'),h('div',{className:'cal-mo-val',style:{color:'var(--green)'}},$f(totalPaid))),
+          h('div',{className:'cal-mo-cell'},h('div',{className:'cal-mo-lbl'},'Left'),h('div',{className:'cal-mo-val',style:{color:(totalDue-totalPaid)>0?'var(--amber)':'var(--green)'}},$f(totalDue-totalPaid)))),
+        h('div',{className:'cal-nav'},
+          h('button',{className:'cal-nav-btn',onClick:()=>{if(calM===0){setCalM(11);setCalY(calY-1);}else setCalM(calM-1);}},'‹'),
+          h('div',{className:'cal-month'},new Date(calY,calM,1).toLocaleDateString('en-US',{month:'long',year:'numeric'})),
+          h('button',{className:'cal-nav-btn',onClick:()=>{if(calM===11){setCalM(0);setCalY(calY+1);}else setCalM(calM+1);}},'›')),
+        (()=>{
+          const firstDay=new Date(calY,calM,1).getDay();
+          const daysInMonth=new Date(calY,calM+1,0).getDate();
+          const prevDays=new Date(calY,calM,0).getDate();
+          const td=new Date();
+          const cells=[];
+          for(let i=firstDay-1;i>=0;i--)cells.push({d:prevDays-i,cur:false});
+          for(let d=1;d<=daysInMonth;d++)cells.push({d,cur:true});
+          while(cells.length%7!==0)cells.push({d:cells.length-firstDay-daysInMonth+1,cur:false});
+          const totalCells=cells.length;
+          return h('div',{className:'cal-grid'},
+            ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>h('div',{key:d,className:'cal-dow'},d)),
+            cells.map((cell,i)=>{
+              const isToday=cell.cur&&td.getFullYear()===calY&&td.getMonth()===calM&&td.getDate()===cell.d;
+              const dayPmts=cell.cur?pmts.filter(p=>p.day===cell.d):[];
+              const isLastRow=i>=totalCells-7;
+              return h('div',{key:i,className:'cal-day'+(cell.cur?'':" other")+(isToday?' today':'')+(isLastRow?' last-row':'')},
+                h('div',{className:'cal-day-n'},cell.d),
+                dayPmts.map(p=>{
+                  const isPaid=p.paidMonths.includes(curYM);
+                  return h('div',{key:p.id,
+                    className:'cal-evt'+(isPaid?' paid':''),
+                    style:{background:isPaid?'rgba(61,191,138,0.15)':'rgba(255,255,255,0.1)',color:isPaid?'var(--green)':'#fff'},
+                    title:p.name+' — '+$f(p.amount),
+                    onClick:()=>togglePaid(p.id,curYM)},
+                    isPaid?'✓ '+p.name:p.name);
+                }));
+            }));
+        })(),
+        h('div',{className:'stitle',style:{marginTop:'24px'}},'Payments'),
+        pmts.map(p=>h('div',{key:p.id,className:'pmt-item'},
+          h('div',{className:'pmt-dot',style:{background:'rgba(255,255,255,0.4)'}}),
+          h('div',{className:'pmt-n'},p.name),
+          h('div',{className:'pmt-amt'},$f(p.amount)),
+          h('div',{className:'pmt-day'},'Day '+p.day),
+          h('button',{className:'pmt-paid-btn'+(p.paidMonths.includes(curYM)?' paid':''),onClick:()=>togglePaid(p.id,curYM)},p.paidMonths.includes(curYM)?'✓ Paid':'Mark Paid'),
+          h('button',{className:'pmt-x',onClick:()=>delPmt(p.id)},'✕'))),
+        h('button',{className:'add-btn',style:{marginTop:'8px'},onClick:()=>setShowAddP(!showAddP)},showAddP?'Cancel':'+ Add payment'),
+        showAddP&&h('div',{className:'card',style:{marginTop:'8px'}},
+          h('div',{className:'g3'},
+            h(Inp,{label:'Name',type:'text',val:newP.name,placeholder:'e.g. Spotify',onChange:v=>setNewP({...newP,name:v})}),
+            h(Inp,{label:'Amount ($)',pfx:'$',val:newP.amount,placeholder:'0.00',onChange:v=>setNewP({...newP,amount:v})}),
+            h(Inp,{label:'Day of Month',type:'number',val:newP.day,placeholder:'1–31',onChange:v=>setNewP({...newP,day:v})})),
+          h('button',{className:'submit',onClick:addPmt},'Add to Calendar'))),
+
+      /* CHECK-IN */
+      tab==='checkin'&&h('div',{className:'panel active'},
+        h('div',{className:'ptitle'},'Check-In'),
+        h('div',{className:'psub'},'Every Sunday. 10 minutes.'),
+        h('div',{className:'qcard'},
+          h('q',null,"Tomorrow's you will be grateful for what today's you chose to do right now."),
+          h('cite',null,'— A reminder to your future self')),
+        h('div',{style:{display:'flex',alignItems:'center',gap:'12px',marginBottom:'24px',flexWrap:'wrap'}},
+          h('input',{type:'date',value:wd,onChange:e=>setWd(e.target.value)}),
+          h('span',{style:{fontSize:'12px',fontWeight:700,color:'rgba(255,255,255,0.6)',background:'rgba(255,255,255,0.07)',border:'1px solid var(--border)',padding:'6px 14px',borderRadius:'20px'}},
+            ciScore+'/'+CHECKINS.length+' done')),
+        h('div',{className:'stitle'},"This Week"),
+        h('div',{className:'g2'},
+          h('div',null,h('div',{className:'lbl'},'Income ($)'),h('div',{className:'frow'},h('span',{className:'fpfx'},'$'),h('input',{className:'fin',type:'number',value:wn.inc,placeholder:'0.00',onChange:e=>setWn({...wn,inc:e.target.value})}))),
+          h('div',null,
+            h('div',{className:'lbl'},'Source'),
+            h('select',{className:'inp',value:wn.incTag,onChange:e=>setWn({...wn,incTag:e.target.value})},
+              h('option',{value:''},'— select —'),
+              tags.map(t=>h('option',{key:t.id,value:t.label},t.label)))),
+          h('div',null,h('div',{className:'lbl'},'Spent ($)'),h('div',{className:'frow'},h('span',{className:'fpfx'},'$'),h('input',{className:'fin',type:'number',value:wn.spent,placeholder:'0.00',onChange:e=>setWn({...wn,spent:e.target.value})})))),
+        h(TagSection,{tags,onSave:saveTags}),
+        h('div',{className:'stitle'},'Checklist ('+ciScore+'/'+CHECKINS.length+')'),
+        CHECKINS.map(item=>h('div',{key:item.id,className:'ci'+(ci[item.id]?' done':''),onClick:()=>toggleCi(item.id)},
+          h('div',{className:'ci-box'},ci[item.id]?'✓':''),
+          h('div',null,h('div',{className:'ci-lbl'},item.lbl),h('div',{className:'ci-sub'},item.sub)))),
+        h('div',{className:'stitle',style:{marginTop:'24px'}},'Reflection'),
+        h('div',{className:'lbl'},'One thing I did well:'),
+        h('textarea',{className:'inp',style:{resize:'vertical',minHeight:'64px',marginBottom:'12px'},value:wn.best,placeholder:"Even 'didn't overdraft' counts.",onChange:e=>setWn({...wn,best:e.target.value})}),
+        h('div',{className:'lbl'},'One thing to do differently:'),
+        h('textarea',{className:'inp',style:{resize:'vertical',minHeight:'64px',marginBottom:'12px'},value:wn.improve,placeholder:'One thing. Specific.',onChange:e=>setWn({...wn,improve:e.target.value})}),
+        h('div',{className:'lbl'},'7Sage payments left after this month:'),
+        h('input',{className:'inp',type:'number',value:wn.sageLeft,placeholder:'Count down.',onChange:e=>setWn({...wn,sageLeft:e.target.value})}),
+        h('button',{className:'submit',onClick:submitLog},'Save This Week'),
+        h('div',{className:'alert a-amber',style:{marginTop:'14px'}},
+          h('b',null,'Reset Protocol'),'Missed weeks? Open your bank app, write the Discover balance in Debt tab. Start fresh. No shame.')),
+
+      /* HISTORY */
+      tab==='history'&&h('div',{className:'panel active'},
+        h('div',{className:'ptitle'},'History'),
+        h('div',{className:'psub'},log.length+' weeks logged.'),
+        log.length===0
+          ?h('div',{className:'card',style:{textAlign:'center',padding:'40px',color:'var(--muted)'}},
+              'No check-ins yet. Complete your first Sunday check-in.')
+          :h('div',null,log.map((entry,i)=>{
+              const score=entry.ci?Object.values(entry.ci).filter(Boolean).length:0;
+              return h('div',{key:i,className:'log'},
+                h('div',{className:'log-date'},entry.date),
+                h('div',{className:'pills'},
+                  h('span',{className:'pill '+(score>=6?'pg':score>=4?'pa':'pr')},score+'/7'),
+                  entry.inc&&h('span',{className:'pill pg'},'In: '+$f(entry.inc)),
+                  entry.incTag&&h('span',{className:'pill pw'},entry.incTag),
+                  entry.spent&&h('span',{className:'pill pa'},'Out: '+$f(entry.spent))),
+                entry.best&&h('div',{className:'log-note'},h('span',{style:{color:'var(--green)'}},'✓ '),entry.best),
+                entry.improve&&h('div',{className:'log-note'},h('span',{style:{color:'rgba(255,255,255,0.5)'}},'→ '),entry.improve),
+                entry.sageLeft&&h('div',{className:'log-note',style:{color:'var(--amber)'}},entry.sageLeft+' 7Sage payments left'));
+            })))
+    )
+  );
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>
